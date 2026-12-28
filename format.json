@@ -1,0 +1,286 @@
+{
+  "format": "hrenovosti",
+  "version": "1.1.0",
+  "name": "Хреновости",
+  "label": "Хреновости · Ночная студия",
+  "direction": {
+    "premise": "Два ведущих в 16-битной студии спорят об одной истории. Каждый слышит собеседника и реагирует, пока тот говорит.",
+    "openingSeconds": 3,
+    "opening": "Сразу покажи противоречие. Первая реплика задаёт факт, действие в кадре ставит его под сомнение.",
+    "progression": "Лягушка примеряет ситуацию на себя. АЛЕКС короткими ответами даёт ей обнаружить подвох. Разгадку на телевизоре показываем после догадки.",
+    "finish": "Вернуть зрителя к первой детали. Дать смешному жесту или сухой реплике закончить историю. Без вывода поверх шутки.",
+    "framing": "Вертикальный неподвижный общий план. Ночной город и вода за стеклом. Ведущие сидят за одним столом, в кадре верх тела. Сюжет разыгрывается на телевизоре. Сверху и снизу сохранять поля для интерфейса."
+  },
+  "frame": [
+    1080,
+    1920
+  ],
+  "logicalFps": 15,
+  "output": {
+    "fps": 30,
+    "video": "libx264",
+    "crf": 19,
+    "preset": "veryfast",
+    "threads": 5,
+    "pixFmt": "yuv420p",
+    "audio": "aac",
+    "bitrate": "192k",
+    "faststart": true
+  },
+  "studio": {
+    "plate": "assets/studio-clean.png",
+    "stageTop": 858,
+    "deskTop": 1292,
+    "caption": [
+      96,
+      1328,
+      984,
+      1592
+    ],
+    "protectedRows": [
+      [
+        0,
+        260
+      ],
+      [
+        1592,
+        1920
+      ]
+    ],
+    "city": {
+      "seed": 173548,
+      "rain": 102,
+      "rainColor": [
+        130,
+        184,
+        255
+      ],
+      "waterPulse": 0.14,
+      "redBeaconStrength": 0.66,
+      "neonPower": 0.28
+    },
+    "tv": {
+      "brand": "ХРЕНОВОСТИ",
+      "badge": [
+        266,
+        272,
+        558,
+        58
+      ],
+      "origin": [
+        144,
+        370
+      ],
+      "size": [
+        198,
+        82
+      ],
+      "pixelScale": 4,
+      "scanlineOpacity": 0.17
+    },
+    "layers": [
+      "plate",
+      "city",
+      "tv",
+      "cast",
+      "props",
+      "captions"
+    ]
+  },
+  "captions": {
+    "font": "assets/DejaVuSans-Bold.ttf",
+    "centerY": 1470,
+    "area": [
+      117,
+      1393,
+      963,
+      1545
+    ],
+    "leading": 12,
+    "colors": {
+      "a": "fff4e1",
+      "f": "e3ffb0"
+    },
+    "shadow": "030618",
+    "maxLines": 2,
+    "defaultSize": 51
+  },
+  "cast": {
+    "poses": [
+      "rest",
+      "explain",
+      "fold",
+      "accent"
+    ],
+    "lips": [
+      "rest",
+      "closed",
+      "open_small",
+      "open_wide",
+      "rounded",
+      "stretched"
+    ],
+    "alex": {
+      "name": "АЛЕКС",
+      "side": "left",
+      "head": "assets/alex/expressions-v004.png",
+      "body": "assets/alex/desk.png",
+      "palette": "assets/alex/palette.json",
+      "bodyScale": 0.86,
+      "centerX": 264,
+      "neckAnchors": [
+        277,
+        277,
+        231,
+        277
+      ],
+      "headFixed": true,
+      "headGrid": [
+        216,
+        266
+      ],
+      "headOffset": [
+        -106,
+        -256
+      ],
+      "portraitScale": 0.54,
+      "eyes": {
+        "neutral": 0,
+        "amused": 2,
+        "surprised": 4,
+        "skeptical": 5
+      },
+      "mouth": {
+        "closed": 0,
+        "talk": 1,
+        "smile": 2,
+        "round": 4,
+        "open": 6
+      },
+      "style": "Мягкое лицо v004. Неподвижная голова, тёплый край челюсти. Лёгкая ирония, скепсис, сухой юмор, иногда хитрая улыбка и взгляд искоса. Одно слово с нажимом, пауза для догадки. В представлении только АЛЕКС."
+    },
+    "frog": {
+      "name": "Green Cold Angry Frog",
+      "side": "right",
+      "style": "Байкер-панк v005. Фиолетовые бандана, неоновая подвеска и киберглаз справа в кадре. Без шрама и знаков QA. Вспыльчивая, прямая речь с ударными короткими фразами. Веки закрывают только живой глаз.",
+      "gaze": {
+        "partner": [
+          "neutral",
+          "skeptical",
+          "surprised",
+          "sly",
+          "happy",
+          "angry",
+          "laughing"
+        ],
+        "camera": [
+          "neutral",
+          "happy",
+          "laughing",
+          "angry",
+          "sad",
+          "surprised",
+          "confused",
+          "sarcastic",
+          "sly"
+        ]
+      },
+      "accent": "shrug",
+      "seat": [
+        394,
+        102
+      ],
+      "headOffset": {
+        "camera": [
+          -68,
+          -94
+        ],
+        "partner": [
+          -72,
+          -95
+        ]
+      },
+      "body": {
+        "file": "frog-body.png",
+        "width": 268,
+        "height": 132,
+        "columns": 4,
+        "rows": 1
+      },
+      "face": {
+        "file": "frog-face.png",
+        "width": 136,
+        "height": 117,
+        "columns": 12,
+        "rows": 16
+      },
+      "maxNod": 5,
+      "maxLean": 4,
+      "nodCurve": [
+        0,
+        2,
+        4,
+        3,
+        1,
+        0
+      ]
+    },
+    "lipsync": {
+      "quiet": 350,
+      "valley": 1060,
+      "valleyRatio": 0.6,
+      "nextRatio": 0.7,
+      "roundSlope": 0.135,
+      "roundMin": 1300,
+      "openAlex": 4030,
+      "openFrog": 4080,
+      "stretch": 0.66,
+      "energy": 5000,
+      "idleSeconds": {
+        "alex": 3.37,
+        "frog": 3.09
+      },
+      "blinkFrames": 2
+    }
+  },
+  "audio": {
+    "sourceRate": 24000,
+    "sampleRate": 48000,
+    "channels": 2,
+    "alex": {
+      "semitones": 0,
+      "rmsDb": -19.25,
+      "pan": [
+        1,
+        0.94
+      ]
+    },
+    "frog": {
+      "semitones": 1,
+      "rmsDb": -18.7,
+      "pan": [
+        0.94,
+        1
+      ]
+    },
+    "speechFilter": "highpass=f=56,acompressor=threshold=0.145:ratio=2.6:attack=5:release=68:knee=2.5",
+    "room": {
+      "seed": 170,
+      "filter": "highpass=f=95,lowpass=f=1800,lowpass=f=620",
+      "level": 0.00195,
+      "reflections": [
+        [
+          830,
+          0.038
+        ],
+        [
+          1335,
+          0.02
+        ]
+      ],
+      "stereoDelay": 135
+    },
+    "loudness": "loudnorm=I=-16.5:TP=-1.7:LRA=7",
+    "tailSeconds": 0.36
+  }
+}

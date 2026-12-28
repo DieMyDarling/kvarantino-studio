@@ -1,0 +1,172 @@
+{
+  "title": "Pancake semenit",
+  "language": "id",
+  "cover": [
+    "Tadi buka HP",
+    "mau ngapain?"
+  ],
+  "outro": true,
+  "turns": [
+    {
+      "speaker": "a",
+      "text": "Lo pernah buka HP sebentar, terus setengah jam kemudian malah lupa tadi mau ngapain?",
+      "emotion": "skeptical",
+      "scene": "phone",
+      "speed": 1.04,
+      "gap": 0,
+      "captions": [
+        [
+          0,
+          56,
+          "Lo pernah buka",
+          "HP sebentar,"
+        ],
+        [
+          1.125,
+          47,
+          "terus setengah jam kemudian",
+          "malah lupa tadi mau ngapain?"
+        ]
+      ]
+    },
+    {
+      "speaker": "f",
+      "text": "Tadi pagi gue akhirnya ingat. Pas lagi bawa wajan ke tempat sampah.",
+      "emotion": "neutral",
+      "scene": "pan",
+      "speed": 1.17,
+      "gap": 0.16,
+      "captions": [
+        [
+          0,
+          56,
+          "Tadi pagi gue",
+          "akhirnya ingat."
+        ],
+        [
+          1.944,
+          56,
+          "Pas lagi bawa wajan",
+          "ke tempat sampah."
+        ]
+      ]
+    },
+    {
+      "speaker": "a",
+      "text": "Ada yang gosong?",
+      "emotion": "surprised",
+      "scene": "pan",
+      "speed": 1.04,
+      "gap": 0.16,
+      "captions": [
+        [
+          0,
+          56,
+          "Ada yang gosong?"
+        ]
+      ]
+    },
+    {
+      "speaker": "f",
+      "text": "Kompor aja belum gue nyalain, Lex. Di mangkuk udah ada pisang sama telur. Tepungnya satu sendok apa dua, ya? Gue buka video, bikin pancake pisang semenit.",
+      "emotion": "skeptical",
+      "scene": "bowl",
+      "speed": 1.23,
+      "gap": 0.16,
+      "captions": [
+        [
+          0,
+          56,
+          "Kompor aja belum",
+          "gue nyalain,"
+        ],
+        [
+          1.15,
+          56,
+          "Lex. Di mangkuk udah",
+          "ada pisang sama telur."
+        ],
+        [
+          3.752,
+          56,
+          "Tepungnya satu",
+          "sendok apa dua, ya?"
+        ],
+        [
+          6.175,
+          56,
+          "Gue buka video, bikin",
+          "pancake pisang semenit."
+        ]
+      ]
+    },
+    {
+      "speaker": "a",
+      "text": "Jadi berapa sendok?",
+      "emotion": "skeptical",
+      "scene": "recipe",
+      "speed": 1.04,
+      "gap": 0.16,
+      "captions": [
+        [
+          0,
+          56,
+          "Jadi berapa sendok?"
+        ]
+      ]
+    },
+    {
+      "speaker": "f",
+      "text": "Takaran lengkap di akhir video. Gue tonton sampai habis. Di akhir tulisannya, cek deskripsi.",
+      "emotion": "neutral",
+      "scene": "scroll",
+      "speed": 1.23,
+      "gap": 0.16,
+      "captions": [
+        [
+          0,
+          45,
+          "Takaran lengkap di akhir video.",
+          "Gue tonton sampai habis."
+        ],
+        [
+          3.272,
+          56,
+          "Di akhir tulisannya,",
+          "cek deskripsi."
+        ]
+      ]
+    },
+    {
+      "speaker": "a",
+      "text": "Terus lo sarapan apa?",
+      "emotion": "surprised",
+      "scene": "clock",
+      "speed": 1.04,
+      "gap": 0.16,
+      "captions": [
+        [
+          0,
+          56,
+          "Terus lo sarapan apa?"
+        ]
+      ]
+    },
+    {
+      "speaker": "f",
+      "text": "Piza. Abang yang nganter udah di lift.",
+      "emotion": "sly",
+      "scene": "pizza",
+      "speed": 1.045,
+      "gap": 0.42,
+      "captions": [
+        [
+          0,
+          56,
+          "Piza. Abang yang",
+          "nganter udah di lift."
+        ]
+      ]
+    }
+  ]
+}

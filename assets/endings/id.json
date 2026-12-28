@@ -1,0 +1,45 @@
+[
+  [
+    0,
+    14,
+    "f",
+    60,
+    "Suka ceritanya?"
+  ],
+  [
+    14,
+    26,
+    "f",
+    69,
+    "Follow, dong."
+  ],
+  [
+    26,
+    46,
+    "f",
+    61,
+    "Tiap hari ada",
+    "video baru."
+  ],
+  [
+    46,
+    60,
+    "f",
+    66,
+    "Dia belum follow."
+  ],
+  [
+    60,
+    76,
+    "a",
+    66,
+    "Dia denger, lho."
+  ],
+  [
+    76,
+    87,
+    "f",
+    72,
+    "Gue tahu."
+  ]
+]
