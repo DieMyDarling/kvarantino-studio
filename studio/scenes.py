@@ -1,4 +1,4 @@
-"""Pixel art on the studio monitor. Coordinates use a 198 × 82 grid."""
+"""Миниатюры для студийного экрана и каталог доступных сцен на каждом языке."""
 
 import functools
 import math
@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 v = Path(__file__).resolve().parents[1]
+# Общая палитра миниатюр. Цвета задаются до увеличения кадра на студийном экране.
 INK = "#130e29"
 W = "#fff4d7"
 Y = "#ffcc53"
@@ -20,20 +21,25 @@ G = "#a6ce67"
 L = "#dca074"
 
 
+# Размеры шрифта часто повторяются при подгонке текста. Загружаем каждый один раз.
 @functools.lru_cache(None)
 def ft(z):
     return ImageFont.truetype(str(v / "assets/DejaVuSans-Bold.ttf"), z)
 
 
+# i задаёт сцену, t идёт в секундах от начала ролика, u показывает долю текущей сцены.
+# Все вложенные функции рисуют в общей сетке 198 × 82 пикселя.
 def frame(lang, i, t, u, label):
     img = Image.new("RGB", (198, 82), D)
     d = ImageDraw.Draw(img)
     sin = math.sin
     bob = round(1.25 * sin(t * 4))
+    # Основное движение плавно заканчивается к середине сцены, оставляя время увидеть результат.
     h = min(1, u * 2.2)
     h = h * h * (3 - 2 * h)
     flash = int(t * 2.7) % 2
 
+    # Pillow включает правую и нижнюю границы прямоугольника в заливку.
     def r(x, y, w, height, c, edge=None):
         d.rectangle((int(x), int(y), int(x + w - 1), int(y + height - 1)), c, edge)
 
@@ -46,6 +52,7 @@ def frame(lang, i, t, u, label):
     def poly(points, c, edge=INK):
         d.polygon(points, c, edge)
 
+    # Уменьшаем кегль по фактической ширине надписи. Перевод может быть длиннее оригинала.
     def text(x, y, s, c=W, z=10, w=190):
         while z > 6 and ft(z).getlength(s) > w:
             z -= 1
@@ -86,6 +93,7 @@ def frame(lang, i, t, u, label):
                             "#475298" if (j + k) % 2 else "#77518c",
                         )
 
+    # Поза, взгляд и знак над головой меняются независимо, поэтому один силуэт годится для разных ролей.
     def person(
         x, y, c=C, hair=INK, emotion="", gaze=1, glasses=False, hand=False, skin="#ffbd90"
     ):
@@ -126,6 +134,7 @@ def frame(lang, i, t, u, label):
             line(X, y + 26, X, Y0, c, 6)
             o(X, Y0, 5, 5, skin, INK)
 
+    # Предметы рисуем в координатах миниатюры, чтобы совмещать их с руками и поверхностью стола.
     def page(x, y, w=30, height=34):
         r(x + 2, y + 2, w, height, INK)
         r(x, y, w, height, W, INK)
@@ -187,6 +196,7 @@ def frame(lang, i, t, u, label):
         o(x, y - 15, 2, 2, P)
         r(x - 6, y + 15, 12, 4, D)
 
+    # Город служит фоном. Выбранная сценка может перекрыть его своим интерьером.
     city()
 
     def top(label):
@@ -236,6 +246,7 @@ def frame(lang, i, t, u, label):
             text(x, y - 15 + j * 15, z, D, 10, 59)
         o(x, y + 27, 2, 2, M)
 
+    # У бассейна границы фотографии решают, что из происходящего увидит зритель в ленте.
     def ru_pool():
         if i in ("shift", "pay"):
             person(57, 44, P, L, "", 1, False, True)
@@ -302,6 +313,7 @@ def frame(lang, i, t, u, label):
                 }[i]
             )
 
+    # Индонезийская версия сохраняет те же этапы съёмки и публикации.
     def id_pool():
         if i in ("shift", "pay"):
             person(57, 44, P, L, "", 1, False, True)
@@ -368,6 +380,7 @@ def frame(lang, i, t, u, label):
                 }[i]
             )
 
+    # В эпизоде с такси оставляем оба варианта пути в одном кадре для сравнения времени.
     def ru_taxi():
         if i in ("old", "train", "cow"):
             r(0, 49, 198, 33, G)
@@ -434,6 +447,7 @@ def frame(lang, i, t, u, label):
                 o(98, 42, 5, 5, G if i == "street" and h > 0.8 else B)
             top("ПОДАЧА • 2 МИН" if i == "eta" else "ЧЕРЕЗ ДОРОГУ")
 
+    # Метки времени и подписи маршрута здесь рассчитаны на индонезийский текст.
     def id_taxi():
         if i in ("old", "train", "cow"):
             r(0, 49, 198, 33, G)
@@ -500,6 +514,7 @@ def frame(lang, i, t, u, label):
                 o(98, 42, 5, 5, G if i == "street" and h > 0.8 else B)
             top("TIBA 2 MENIT LAGI" if i == "eta" else "TINGGAL NYEBERANG")
 
+    # Ноты связывают один и тот же трек в списке записей и в сцене со слушателями.
     def ru_radio():
         def notes(x, y):
             for j in range(3):
@@ -576,6 +591,7 @@ def frame(lang, i, t, u, label):
                 o(x + int(7 * sin(t * 5)), 65, 5, 3, P)
             top("ИНТЕРВЬЮ" if i in ("interview", "mic") else "ПЯТНИЦА • DJ")
 
+    # Повторяем рисунок нот в локализованной версии, чтобы песню узнавали без звука.
     def id_radio():
         def notes(x, y):
             for j in range(3):
@@ -652,6 +668,7 @@ def frame(lang, i, t, u, label):
                 o(x + int(7 * sin(t * 5)), 65, 5, 3, P)
             top("WAWANCARA" if i in ("interview", "mic") else "JUMAT • DJ")
 
+    # После обсуждения в чате показываем, что происходит с самим парковочным местом.
     def ru_parking():
         if i in ("chat", "key", "price"):
             if i == "price":
@@ -693,6 +710,7 @@ def frame(lang, i, t, u, label):
                 }[i]
             )
 
+    # Сохраняем положение машин при переходе от ожидания к появлению гостя.
     def id_parking():
         if i in ("chat", "key", "price"):
             if i == "price":
@@ -734,6 +752,7 @@ def frame(lang, i, t, u, label):
                 }[i]
             )
 
+    # Книга и закладка должны оставаться узнаваемыми при смене плана.
     def ru_books():
         def book(x, y):
             r(x - 20, y - 12, 41, 28, P, INK)
@@ -805,6 +824,7 @@ def frame(lang, i, t, u, label):
                 else "ВСТРЕЧА С АВТОРОМ"
             )
 
+    # В сценах с книгой локализуем и короткие надписи на предметах.
     def id_books():
         def book(x, y):
             r(x - 20, y - 12, 41, 28, P, INK)
@@ -876,6 +896,7 @@ def frame(lang, i, t, u, label):
                 else "TEMU PENULIS"
             )
 
+    # Движение автобуса задаётся одной координатой, чтобы корпус и колёса сдвигались вместе.
     def ru_bus():
         def bus(x):
             x = int(x)
@@ -925,6 +946,7 @@ def frame(lang, i, t, u, label):
             o(72, 47, 5, 5, B, W)
             top("НЕ ОТДАДИМ!" if i == "mic" else "ЧАСЫ ПРИЁМА")
 
+    # Для местного расписания и реплик используем те же ключи событий.
     def id_bus():
         def bus(x):
             x = int(x)
@@ -974,6 +996,7 @@ def frame(lang, i, t, u, label):
             o(72, 47, 5, 5, B, W)
             top("PERTAHANKAN!" if i == "mic" else "JAM KUNJUNGAN")
 
+    # На собеседовании различаем кандидатов по одежде даже в кадрах без подписей.
     def id_interview():
         def guy(x, suit=True, smile=False):
             person(x, 43, C if suit else P, INK, "+" if smile else "", 1, False, smile)
@@ -1063,6 +1086,7 @@ def frame(lang, i, t, u, label):
                 }[i]
             )
 
+    # Количество пачек в тележке и на полке показывает, как возникает дефицит.
     def id_rice():
         def rice(x, y):
             poly(
@@ -1162,6 +1186,7 @@ def frame(lang, i, t, u, label):
                 }[i]
             )
 
+    # Для повторной проверки рисуем ту же коробку. Оборотная сторона раскрывает деталь игрушки.
     def id_toys():
         def tick(x, y):
             o(x, y, 10, 10, G, INK)
@@ -1267,6 +1292,7 @@ def frame(lang, i, t, u, label):
             if i == "same":
                 r(9, 65, 114, 2, Y)
 
+    # При переходе от шести вариантов к шестидесяти меняем плотность сетки баннеров.
     def id_ads():
         def banner(x, y, k):
             r(x - 24, y - 15, 49, 30, [C, V, B, M][k], INK)
@@ -1392,6 +1418,7 @@ def frame(lang, i, t, u, label):
                     o(x - 32 + k % 7 * 10, 67 - k // 7 * 8, 5, 5, INK, D)
             top("PARADOKS JEVONS")
 
+    # В галерее отдельно рисуем картину и отражение на стекле, чтобы показать смещение при движении.
     def id_gallery():
         def canvas(x, z=0):
             r(x - 29, 20, 59, 48, L, INK)
@@ -1527,6 +1554,7 @@ def frame(lang, i, t, u, label):
                 }[i],
             )
 
+    # Колокольчик отмечает мысли о белом медведе. По этим сигналам сравниваем группы.
     def id_bear():
         def bear(x, y):
             for j in (-15, 15):
@@ -1644,6 +1672,7 @@ def frame(lang, i, t, u, label):
                     }[i],
                 )
 
+    # На кухне фиксируем положение сковороды, чтобы было видно, что меняется при готовке.
     def ru_kitchen():
         def pan(x, y):
             r(x + 20, y - 5, 40, 8, INK)
@@ -1701,6 +1730,7 @@ def frame(lang, i, t, u, label):
             phone(133, 46, words)
             r(107, 64, int(1 + h * 50), 3, P)
 
+    # В индонезийской версии заменяем ингредиенты, сохраняя последовательность действий.
     def id_kitchen():
         def pan(x, y):
             r(x + 20, y - 5, 40, 8, INK)
@@ -1758,10 +1788,12 @@ def frame(lang, i, t, u, label):
             phone(133, 46, words)
             r(107, 64, int(1 + h * 50), 3, P)
 
+    # Кухонные и общие сцены имеют короткие имена. Для остальных разбираем строку «группа/действие».
     if i in KITCHEN:
         (ru_kitchen if lang == "ru" else id_kitchen)()
     elif "/" in i:
         group, i = i.split("/", 1)
+        # После разделения в i остаётся локальное действие. Язык выбирает реализацию всей группы.
         painters = {
             "ru_pool": ru_pool,
             "id_pool": id_pool,
@@ -1835,6 +1867,7 @@ KITCHEN = {
 }
 GENERIC = {"office", "crowd", "time", "robot", "traffic", "paper", "news"}
 
+# Для новой группы регистрируем здесь допустимые действия и выше добавляем функцию рисования.
 PRESETS = {
     "ru_pool": [
         "bucket",
@@ -2138,6 +2171,7 @@ PRESETS = {
 }
 
 
+# Проверка сценария получает только те сцены, которые можно нарисовать на выбранном языке.
 def options(language):
     return (
         KITCHEN

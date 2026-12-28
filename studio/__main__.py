@@ -1,4 +1,4 @@
-"""Entry point. Only the explicit draft and voice commands access the network."""
+"""Точка входа. Только команды draft и voice обращаются к внешнему провайдеру."""
 
 import argparse
 import os
@@ -20,13 +20,18 @@ def main():
     p.add_argument("--name", help="Output directory name under out/ and .work/")
     p.add_argument("--language", choices=["ru", "id"], default="ru", help="Language for draft")
     args = p.parse_args()
+    # Сначала разрешаем путь из каталога пользователя. Дочерние процессы
+    # ищут библиотеку и ресурсы уже относительно корня студии.
     src = args.source.resolve()
     os.chdir(ROOT)
+    # Один ключ связывает временные дорожки, кадры и итоговый MP4.
+    # Ограничиваем его одним именем каталога без разделителей пути.
     key = args.name or src.stem
     require(
         re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", key),
         "Use --name with letters, digits, hyphens and underscores",
     )
+    # Откладываем импорт сетевого клиента до явного запроса на генерацию.
     if args.action == "draft":
         from .provider import draft
 
@@ -44,13 +49,17 @@ def main():
     work = ROOT / ".work" / key
     if not __debug__:
         raise RuntimeError("Run Python without -O to keep validation active")
+    # Если сборка оборвётся, у нового ролика не должно остаться отчёта от предыдущего.
     if args.action == "render":
         (ROOT / "out" / key / "verified.json").unlink(missing_ok=True)
     prepare(src, ep, work)
+    # Микшер измеряет длительность после обработки голосов. На этой же шкале
+    # строим сценки на мониторе и анимируем ведущих в Node.js.
     subprocess.run([sys.executable, "-B", "lib/mix.py", key], check=True)
     tm = load(work / "takes.json")
     require(9 <= tm["total"] <= 15 * 300, "Expected 0.6 to 300 seconds")
     monitor(ep, tm, work)
+    # В режиме proof сохраняем только контрольные кадры. Проверять MP4 пока рано.
     proof = args.action == "proof"
     subprocess.run(["node", "lib/render.mjs", key] + (["--proof"] if proof else []), check=True)
     if not proof:

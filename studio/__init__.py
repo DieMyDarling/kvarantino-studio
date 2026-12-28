@@ -1,1 +1,1 @@
-"""Kvarantino Studio. Offline-first animation for vertical stories."""
+"""Kvarantino Studio. Локальная сборка вертикальных мультфильмов по сценарию и речи."""

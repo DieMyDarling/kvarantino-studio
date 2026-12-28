@@ -1,4 +1,4 @@
-"""Rasterize the story monitor on the same clock as the dialogue."""
+"""Обложка и пиксельные сценки на мониторе студии в ритме диалога."""
 
 import subprocess
 from bisect import bisect_right
@@ -10,6 +10,8 @@ from .scenes import frame
 
 
 def monitor(ep, tm, folder):
+    # Обложку рисуем сразу в выходном размере. Так у букв остаются гладкие края
+    # даже рядом с увеличенной вчетверо пиксельной графикой.
     cover = Image.new("RGB", (792, 328), "#110f29")
     pen = ImageDraw.Draw(cover)
     for y in range(0, 328, 5):
@@ -17,6 +19,7 @@ def monitor(ep, tm, folder):
     for x in range(12, 740, 32):
         for y in (14, 308):
             pen.rectangle((x, y, x + 18, y + 5), fill="#4a3e6e")
+    # Центрируем видимый прямоугольник букв с учётом смещения относительно начала строки.
     for text, y, color in zip(ep["cover"], [104, 220], ["#fff3d6", "#ffcb54"], strict=False):
         f = next(font(z) for z in range(92, 33, -1) if font(z).getlength(text) < 750)
         box = pen.textbbox((0, 0), text, font=f)
@@ -29,7 +32,10 @@ def monitor(ep, tm, folder):
             stroke_fill="#150c2c",
         )
     cover.save(folder / "cover.png")
+    # Последняя граница замыкает последнюю сцену. Пауза перед ответом
+    # принадлежит предыдущему плану.
     starts = [round(t["start"] * 15) for t in tm["turns"].values()] + [tm["total"]]
+    # Временный поток RGB кодируем без потерь, чтобы не размыть мелкие детали монитора.
     with subprocess.Popen(
         [
             "ffmpeg",
@@ -57,6 +63,8 @@ def monitor(ep, tm, folder):
         stdin=subprocess.PIPE,
     ) as proc:
         for n in range(tm["total"]):
+            # На самой границе bisect_right выбирает уже новую реплику.
+            # Движение внутри неё проходит от 0 до 1 за фактическую длину плана.
             j = bisect_right(starts, n) - 1
             row = ep["turns"][j]
             elapsed = (n - starts[j]) / (starts[j + 1] - starts[j])

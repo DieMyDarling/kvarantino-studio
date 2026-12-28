@@ -1,4 +1,4 @@
-"""Validate a portable script and prepare takes for the stage."""
+"""Проверка сценария и подготовка реплик, жестов и субтитров к постановке."""
 
 import re
 import shutil
@@ -8,6 +8,7 @@ from .alignment import captions, font, track
 from .common import save
 from .scenes import GENERIC, options
 
+# Номера вариантов глаз Алекса в атласе. Лягушка получает название эмоции напрямую.
 EMOTIONS = {
     "neutral": 0,
     "skeptical": 5,
@@ -19,6 +20,7 @@ EMOTIONS = {
 }
 
 
+# Ошибки входного сценария показываем пользователю до запуска тяжёлых этапов.
 def require(value, message):
     if not value:
         raise ValueError(message)
@@ -37,6 +39,8 @@ def validate(ep):
         not (ep.get("solo") and ep.get("outro") and ep["language"] == "id"),
         "No solo outro for id",
     )
+    # Проверяем обе строки при минимальном размере шрифта обложки.
+    # Фактический кегль для каждой строки подберёт модуль screen.
     cover = ep.get("cover")
     require(
         isinstance(cover, list)
@@ -62,6 +66,7 @@ def validate(ep):
         )
         require(row.get("emotion", "neutral") in EMOTIONS, "Invalid expression" + why)
         require(row.get("scene") in options(ep["language"]), "Unknown TV cue" + why)
+        # Универсальным сценам нужна подпись. В сюжетных сценках текст уже задан.
         if row["scene"] in GENERIC:
             label = row.get("label")
             require(
@@ -74,8 +79,11 @@ def validate(ep):
         for k, lo, hi in [("gap", 0, 4), ("speed", 0.5, 2)]:
             val = row.get(k, lo)
             require(type(val) in (int, float) and lo <= val <= hi, "Invalid " + k + why)
+        # Превью накладывается поверх первой реплики. Пауза в начале оставила бы его без речи.
         if i == 0:
             require(row.get("gap", 0) == 0, "First turn must start immediately")
+        # В ручной разметке время отсчитывается от начала обработанной реплики.
+        # Сверяем и порядок смены строк, и текст после возможных правок сценария.
         if "captions" in row:
             cs = row["captions"]
             require(
@@ -107,13 +115,14 @@ def prepare(src, ep, work):
     audio = work / "audio"
     audio.mkdir(exist_ok=True, parents=True)
     rows = ep["turns"]
-    # A role recording uses original word times in microseconds. Numbered
-    # takes instead accept hand-timed captions or a local text-length estimate.
+    # Для сплошной записи роли используем метки слов из распознавания.
+    # Можно записать одного ведущего целиком, а второго отдельными дублями.
     aligned = {}
     for role in {t["speaker"] for t in rows}:
         if (src / (role + ".wav")).exists():
             aligned.update(track(src, role, [(t["speaker"], t["text"]) for t in rows], work))
     turns = []
+    # Номер WAV соответствует месту в общем диалоге независимо от того, кто говорит.
     for j, row in enumerate(rows):
         name = str(j + 1) + ".wav"
         if j in aligned:
@@ -126,14 +135,18 @@ def prepare(src, ep, work):
                 )
                 span = file.getnframes() / 24000
             shutil.copyfile(src / "audio" / name, audio / name)
+            # Если у отдельного дубля нет меток, оцениваем начало слова по доле
+            # символов перед ним. Длинные паузы эта оценка не учитывает.
             line = " ".join(row["text"].split())
             starts = [span * m.start() / len(line) for m in re.finditer(r"\S+", line)]
         who = row["speaker"]
         mood = row.get("emotion", "neutral")
         accent = mood in ("surprised", "angry")
+        # Говорящий подчёркивает мысль жестом, слушатель реагирует позой и взглядом.
         pose = "accent" if accent else "explain" if len(row["text"]) > 55 else "rest"
         idle = "fold" if mood in ("skeptical", "sly") else "rest"
         speed = row.get("speed", 1)
+        # Явная разбивка имеет приоритет над автоматической.
         cues = row.get("captions") or captions(row["text"], starts, span, speed)
         turns.append(
             {
@@ -150,6 +163,7 @@ def prepare(src, ep, work):
                 "speed": speed,
             }
         )
+    # Микшер и аниматор читают один план постановки из рабочего каталога.
     save(
         work / "episode.json",
         {

@@ -1,3 +1,4 @@
+# Проверки локальной сборки. Вызовы платных сервисов заменяем имитацией ответов.
 import json
 import os
 import tempfile
@@ -16,12 +17,14 @@ from studio.verify import stamp
 
 
 class StudioTests(unittest.TestCase):
+    # Каждый тест меняет собственную копию сценария, чтобы порядок запуска не влиял на результат.
     def setUp(self):
         self.ep = load(ROOT / "examples/ru/story.json")
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name)
 
+    # Проверяем и описание эпизода, и формат поставляемых с ним записей.
     def test_shipped_examples(self):
         for f in (ROOT / "examples").glob("*/story.json"):
             ep = validate(load(f))
@@ -29,6 +32,7 @@ class StudioTests(unittest.TestCase):
                 with wave.open(str(f.parent / "audio" / f"{k}.wav")) as w:
                     self.assertEqual(w.getparams()[:3], (1, 2, 24000))
 
+    # Рисуем начало и конец каждой сценки на обоих языках, включая редкие варианты.
     def test_scene_catalog(self):
         for lang in ("ru", "id"):
             for cue in options(lang):
@@ -41,6 +45,7 @@ class StudioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "TV cue"):
             validate(self.ep)
 
+    # После правки реплики нельзя выпускать ролик с субтитрами от предыдущей версии.
     def test_subtitle_edits(self):
         self.ep["turns"][0]["text"] = "Changed!"
         with self.assertRaisesRegex(ValueError, "Stale"):
@@ -51,11 +56,13 @@ class StudioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "immediately"):
             validate(self.ep)
 
+    # Округление миллисекунд на границе минуты должно переносить единицу в старший разряд.
     def test_srt_rollover(self):
         self.assertEqual(stamp(902), "00:01:00,133")
 
     def test_align_at_pause(self):
-        # Two phrases in one actor recording. Word times come from a recognizer.
+        # В одной записи актёра две фразы. Подаём метки слов и проверяем,
+        # что разрез попадёт в середину известной паузы между тонами.
         sr = 24000
         tone = np.rint(np.sin(np.arange(sr) * 0.14) * 9000).astype("<i2")
         with wave.open(str(self.path / "f.wav"), "wb") as f:
@@ -79,6 +86,7 @@ class StudioTests(unittest.TestCase):
         self.assertAlmostEqual(load(out / "f.cuts.json")["cuts"][0][-1], 1.25, delta=0.02)
         self.assertEqual(load(out / "episode.json")["turns"][1]["captions"][0][2], "Мир")
 
+    # Подготовка черновика должна закончиться до заказа озвучки.
     @patch.dict(os.environ, STUDIO_TEXT_MODEL="test")
     @patch("studio.provider.post")
     def test_draft_review_boundary(self, post):
@@ -91,6 +99,7 @@ class StudioTests(unittest.TestCase):
         post.assert_called_once()
         self.assertFalse((self.path / "test/audio").exists())
 
+    # Повторный запуск использует готовый голос. Изменившийся текст требует новой записи.
     @patch.dict(os.environ, STUDIO_SPEECH_MODEL="test", STUDIO_VOICE_A="a")
     @patch("studio.provider.post")
     def test_voice_cache(self, post):
@@ -103,6 +112,7 @@ class StudioTests(unittest.TestCase):
             provider.voice(self.path, self.ep)
         post.assert_called_once()
 
+    # Небезопасный адрес отклоняем до отправки запроса.
     @patch.dict(os.environ, STUDIO_API_BASE="http://example.org/v1")
     def test_remote_requires_https(self):
         with self.assertRaisesRegex(ValueError, "HTTPS"):

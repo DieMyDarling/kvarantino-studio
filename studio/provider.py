@@ -1,4 +1,4 @@
-"""Optional network boundary. Rendering never imports this module."""
+"""Адаптер генерации сценария и речи. Локальный рендер работает без него."""
 
 import hashlib
 import json
@@ -10,6 +10,7 @@ from .common import ROOT, read_text, save
 from .story import require, validate
 
 
+# Не пересылаем исходный запрос с авторизацией по адресу из редиректа.
 class NoRedirect(request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
@@ -18,6 +19,7 @@ class NoRedirect(request.HTTPRedirectHandler):
 def post(route, body):
     base = os.environ["STUDIO_API_BASE"].rstrip("/")
     endpoint = parse.urlsplit(base)
+    # Незашифрованное соединение допускаем только для локального сервера.
     require(
         endpoint.scheme == "https"
         or (
@@ -35,11 +37,14 @@ def post(route, body):
     if key:
         headers["Authorization"] = "Bearer " + key
     req = request.Request(base + "/" + route, data=json.dumps(body).encode(), headers=headers)
+    # Читаем на один байт больше лимита, чтобы отличить слишком большой ответ
+    # от корректного ответа размером ровно 32 МиБ.
     try:
         with request.build_opener(NoRedirect()).open(req, timeout=120) as resp:
             chunk = resp.read(32 * 1024**2 + 1)
             require(len(chunk) <= 32 * 1024**2, "Provider response exceeds 32 MiB")
             return chunk
+    # После ошибки оставляем решение о повторном платном запросе пользователю.
     except error.HTTPError as exc:
         raise RuntimeError(f"Provider HTTP {exc.code}. No retry was made.") from None
 
@@ -58,6 +63,8 @@ def draft(source, dest, language):
             {"role": "user", "content": read_text(source)},
         ],
     }
+    # Ответ содержит два уровня JSON. Проверяем вложенный сценарий и его язык
+    # до создания каталога, чтобы ошибку можно было исправить и повторить запрос.
     result = json.loads(post("chat/completions", body))
     ep = validate(json.loads(result["choices"][0]["message"]["content"]))
     require(ep["language"] == language, "Wrong language returned")
@@ -69,6 +76,7 @@ def draft(source, dest, language):
 def voice(src, ep):
     folder = src / "audio"
     folder.mkdir(exist_ok=True)
+    # Проверяем все существующие дубли до первого запроса на синтез.
     jobs = []
     for k, row in enumerate(ep["turns"], 1):
         require(
@@ -83,6 +91,8 @@ def voice(src, ep):
             "voice": profile,
             "response_format": "wav",
         }
+        # Хеш описывает запрос на озвучку. Изменение текста, голоса или модели
+        # делает кэш устаревшим даже при том же номере реплики.
         sig = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
         receipt = path.with_suffix(".sha256")
         if path.exists():
@@ -95,6 +105,8 @@ def voice(src, ep):
     for body, path, receipt, sig in jobs:
         data = post("audio/speech", body)
         require(data[:4] == b"RIFF" and data[8:12] == b"WAVE", "Expected WAV audio")
+        # Пишем промежуточный файл. Имя готового дубля присваиваем только после
+        # успешного преобразования в моно PCM16 с частотой 24 кГц.
         tmp = path.with_suffix(".part.wav")
         subprocess.run(
             [

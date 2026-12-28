@@ -1,6 +1,7 @@
 [tool.ruff]
 target-version = "py311"
 line-length = 96
+# Проверяем исходники, пропуская рабочий каталог рендера и результаты генерации.
 extend-exclude = ["out", ".work", "drafts"]
 
 [tool.ruff.lint]
