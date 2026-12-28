@@ -10,6 +10,7 @@ from pathlib import Path
 from .common import ROOT, load
 from .screen import monitor
 from .story import prepare, require, validate
+from .timing import FPS
 from .verify import verify
 
 
@@ -57,7 +58,7 @@ def main():
     # строим сценки на мониторе и анимируем ведущих в Node.js.
     subprocess.run([sys.executable, "-B", "lib/mix.py", key], check=True)
     tm = load(work / "takes.json")
-    require(9 <= tm["total"] <= 15 * 300, "Expected 0.6 to 300 seconds")
+    require(0.6 * FPS <= tm["total"] <= FPS * 300, "Expected 0.6 to 300 seconds")
     monitor(ep, tm, work)
     # В режиме proof сохраняем только контрольные кадры. Проверять MP4 пока рано.
     proof = args.action == "proof"

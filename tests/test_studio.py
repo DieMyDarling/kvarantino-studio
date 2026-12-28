@@ -29,7 +29,10 @@ class StudioTests(unittest.TestCase):
         for f in (ROOT / "examples").glob("*/story.json"):
             ep = validate(load(f))
             for k in range(1, len(ep["turns"]) + 1):
-                with wave.open(str(f.parent / "audio" / f"{k}.wav")) as w:
+                source = f.parent / (ep["turns"][k - 1]["speaker"] + ".wav")
+                if not source.exists():
+                    source = f.parent / "audio" / f"{k}.wav"
+                with wave.open(str(source)) as w:
                     self.assertEqual(w.getparams()[:3], (1, 2, 24000))
 
     # Рисуем начало и конец каждой сценки на обоих языках, включая редкие варианты.

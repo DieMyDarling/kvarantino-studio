@@ -16,6 +16,8 @@
     1920
   ],
   "logicalFps": 15,
+  "coverSeconds": 0.3,
+  "endingTicks": { "ru": 87, "id": 87, "solo": 90 },
   "output": {
     "fps": 30,
     "video": "libx264",

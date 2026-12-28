@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kvarantino Studio episode",
+  "type": "object",
+  "required": [
+    "title",
+    "language",
+    "cover",
+    "turns"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 120
+    },
+    "language": {
+      "enum": [
+        "ru",
+        "id"
+      ]
+    },
+    "cover": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "maxLength": 42
+      }
+    },
+    "solo": {
+      "type": "boolean"
+    },
+    "outro": {
+      "type": "boolean"
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 80,
+      "prefixItems": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/turn"
+            },
+            {
+              "properties": {
+                "gap": {
+                  "const": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "items": {
+        "$ref": "#/$defs/turn"
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "solo"
+    ],
+    "properties": {
+      "solo": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "turns": {
+        "items": {
+          "properties": {
+            "speaker": {
+              "const": "f"
+            }
+          }
+        }
+      }
+    },
+    "not": {
+      "required": [
+        "outro"
+      ],
+      "properties": {
+        "language": {
+          "const": "id"
+        },
+        "outro": {
+          "const": true
+        }
+      }
+    }
+  },
+  "$defs": {
+    "turn": {
+      "type": "object",
+      "required": [
+        "speaker",
+        "text",
+        "scene"
+      ],
+      "properties": {
+        "speaker": {
+          "enum": [
+            "a",
+            "f"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "scene": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 24
+        },
+        "emotion": {
+          "enum": [
+            "neutral",
+            "skeptical",
+            "surprised",
+            "happy",
+            "angry",
+            "sly",
+            "laughing"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "captions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "items": false,
+            "minItems": 3,
+            "maxItems": 4,
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 300
+              },
+              {
+                "type": "integer",
+                "minimum": 20,
+                "maximum": 56
+              },
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            ]
+          },
+          "prefixItems": [
+            {
+              "type": "array",
+              "items": false,
+              "minItems": 3,
+              "maxItems": 4,
+              "prefixItems": [
+                {
+                  "const": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 20,
+                  "maximum": 56
+                },
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "scene": {
+            "enum": [
+              "office",
+              "crowd",
+              "time",
+              "robot",
+              "traffic",
+              "paper",
+              "news"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "label"
+        ]
+      }
+    }
+  }
+}

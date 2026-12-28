@@ -1,12 +1,35 @@
-# Собираем демо на чистой машине с готовыми голосами, без ключей к сервисам озвучки.
 name: Offline render
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check studio lib/mix.py tests tools
+      - run: python -m coverage run --source=studio -m unittest discover -s tests -v
+      - run: python -m coverage report --fail-under=85
+      - run: python -m coverage html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-coverage
+          path: htmlcov/
   render:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [ru, id, solo, aligned]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,14 +42,23 @@ jobs:
           node-version: 22
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
-      - run: python -m studio render examples/ru
-      # Сохраняем ролик, субтитры и материалы проверки вместе для просмотра после сборки.
+      - run: python -m studio render examples/${{ matrix.example }}
+      # Загружаем и MP4, и проверяемые результаты декодирования.
       - uses: actions/upload-artifact@v4
         with:
-          name: studio-preview
-          path: |
-            out/ru/ru.mp4
-            out/ru/ru.srt
-            out/ru/verified.json
-            out/ru/check.jpg
+          name: studio-${{ matrix.example }}
+          path: out/${{ matrix.example }}/
+          if-no-files-found: error
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Контейнер запускаем без сети, выходные файлы остаются у пользователя.
+      - run: |
+          mkdir -p out .work
+          STUDIO_UID=$(id -u) STUDIO_GID=$(id -g) docker compose run --rm --build studio render examples/aligned
+          test -s out/aligned/verified.json
+          test -s out/aligned/report.html

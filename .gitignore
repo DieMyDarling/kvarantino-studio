@@ -14,6 +14,9 @@ __pycache__/
 *.wav
 *.mp4
 *.zip
+!examples/aligned/*.wav
+.coverage*
+/htmlcov/
 !examples/ru/audio/*.wav
 !examples/id/audio/*.wav
 !examples/solo/audio/*.wav

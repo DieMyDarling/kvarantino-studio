@@ -46,6 +46,7 @@ def post(route, body):
             return chunk
     # После ошибки оставляем решение о повторном платном запросе пользователю.
     except error.HTTPError as exc:
+        exc.close()
         raise RuntimeError(f"Provider HTTP {exc.code}. No retry was made.") from None
 
 

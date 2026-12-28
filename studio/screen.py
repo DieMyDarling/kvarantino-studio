@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 
 from .alignment import font
 from .scenes import frame
+from .timing import FPS, tick_at
 
 
 def monitor(ep, tm, folder):
@@ -34,7 +35,7 @@ def monitor(ep, tm, folder):
     cover.save(folder / "cover.png")
     # Последняя граница замыкает последнюю сцену. Пауза перед ответом
     # принадлежит предыдущему плану.
-    starts = [round(t["start"] * 15) for t in tm["turns"].values()] + [tm["total"]]
+    starts = [tick_at(t["start"]) for t in tm["turns"].values()] + [tm["total"]]
     # Временный поток RGB кодируем без потерь, чтобы не размыть мелкие детали монитора.
     with subprocess.Popen(
         [
@@ -49,7 +50,7 @@ def monitor(ep, tm, folder):
             "-s",
             "198x82",
             "-r",
-            "15",
+            str(FPS),
             "-i",
             "pipe:0",
             "-c:v",
@@ -68,7 +69,7 @@ def monitor(ep, tm, folder):
             j = bisect_right(starts, n) - 1
             row = ep["turns"][j]
             elapsed = (n - starts[j]) / (starts[j + 1] - starts[j])
-            pic = frame(ep["language"], row["scene"], n / 15, elapsed, row.get("label", ""))
+            pic = frame(ep["language"], row["scene"], n / FPS, elapsed, row.get("label", ""))
             proc.stdin.write(pic.tobytes())
     if proc.returncode:
         raise RuntimeError("TV encode failed")

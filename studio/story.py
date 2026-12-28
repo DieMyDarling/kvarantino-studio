@@ -1,5 +1,6 @@
 """Проверка сценария и подготовка реплик, жестов и субтитров к постановке."""
 
+import math
 import re
 import shutil
 import wave
@@ -7,6 +8,7 @@ import wave
 from .alignment import captions, font, track
 from .common import save
 from .scenes import GENERIC, options
+from .timing import CFG
 
 # Номера вариантов глаз Алекса в атласе. Лягушка получает название эмоции напрямую.
 EMOTIONS = {
@@ -26,7 +28,7 @@ def require(value, message):
         raise ValueError(message)
 
 
-def validate(ep):
+def validate(ep: dict) -> dict:
     require(isinstance(ep, dict), "Expected a story object")
     require(ep.get("language") in ("ru", "id"), "Choose ru or id")
     require(
@@ -64,8 +66,15 @@ def validate(ep):
             isinstance(row.get("text"), str) and 0 < len(row["text"].strip()) <= 600,
             "Invalid text" + why,
         )
-        require(row.get("emotion", "neutral") in EMOTIONS, "Invalid expression" + why)
-        require(row.get("scene") in options(ep["language"]), "Unknown TV cue" + why)
+        require(
+            isinstance(row.get("emotion", "neutral"), str)
+            and row.get("emotion", "neutral") in EMOTIONS,
+            "Invalid expression" + why,
+        )
+        require(
+            isinstance(row.get("scene"), str) and row.get("scene") in options(ep["language"]),
+            "Unknown TV cue" + why,
+        )
         # Универсальным сценам нужна подпись. В сюжетных сценках текст уже задан.
         if row["scene"] in GENERIC:
             label = row.get("label")
@@ -94,14 +103,27 @@ def validate(ep):
                 "Captions must start at 0" + why,
             )
             last = -1
-            for start, size, *lines in cs:
+            for number, (start, size, *lines) in enumerate(cs):
+                path = f"turns[{i}].captions[{number}]"
+                require(
+                    type(start) in (int, float) and 0 <= start <= 300 and math.isfinite(start),
+                    f"{path}[0] must be a finite number in seconds",
+                )
                 require(
                     start > last
                     and type(size) is int
                     and 20 <= size <= 56
                     and 1 <= len(lines) <= 2
-                    and all(s.strip() and font(size).getlength(s) <= 840 for s in lines),
-                    "Check caption timing or width" + why,
+                    and all(
+                        isinstance(s, str)
+                        and s.strip()
+                        and len(s.splitlines()) == 1
+                        and "\n" not in s
+                        and "\r" not in s
+                        and font(size).getlength(s) <= 840
+                        for s in lines
+                    ),
+                    f"{path} check caption timing, text or width",
                 )
                 last = start
             require(
@@ -109,6 +131,24 @@ def validate(ep):
                 "Stale caption text" + why,
             )
     return ep
+
+
+def check_wave(path):
+    # Повреждённый заголовок и обрыв данных обнаруживаем до вызова микшера.
+    try:
+        with wave.open(str(path), "rb") as recording:
+            rate = CFG["audio"]["sourceRate"]
+            require(
+                recording.getparams()[:3] == (1, 2, rate),
+                f"Expected mono 24 kHz PCM16 in {path.name}",
+            )
+            frames = recording.getnframes()
+            require(960 <= frames <= rate * 600, f"Invalid duration in {path.name}")
+            recording.setpos(frames - 1)
+            require(len(recording.readframes(1)) == 2, f"Truncated WAV: {path.name}")
+            return frames / rate
+    except (wave.Error, EOFError) as exc:
+        raise ValueError(f"Invalid WAV: {path.name}") from exc
 
 
 def prepare(src, ep, work):
@@ -120,6 +160,7 @@ def prepare(src, ep, work):
     aligned = {}
     for role in {t["speaker"] for t in rows}:
         if (src / (role + ".wav")).exists():
+            check_wave(src / (role + ".wav"))
             aligned.update(track(src, role, [(t["speaker"], t["text"]) for t in rows], work))
     turns = []
     # Номер WAV соответствует месту в общем диалоге независимо от того, кто говорит.
@@ -128,12 +169,7 @@ def prepare(src, ep, work):
         if j in aligned:
             span, starts = aligned[j]
         else:
-            with wave.open(str(src / "audio" / name)) as file:
-                require(
-                    file.getparams()[:3] == (1, 2, 24000),
-                    f"Expected mono 24 kHz PCM16 in {name}",
-                )
-                span = file.getnframes() / 24000
+            span = check_wave(src / "audio" / name)
             shutil.copyfile(src / "audio" / name, audio / name)
             # Если у отдельного дубля нет меток, оцениваем начало слова по доле
             # символов перед ним. Длинные паузы эта оценка не учитывает.

@@ -10,7 +10,9 @@ import numpy as np
 from PIL import Image
 
 from .common import ROOT, load, save
+from .quality import html_report, review_motion
 from .story import require
+from .timing import CFG, COVER_FRAMES, FPS, OUTPUT_FPS, REPEAT
 
 
 # Приводим эталон и звук из MP4 к одному каналу и частоте 12 кГц для сравнения.
@@ -40,7 +42,7 @@ def mono(path):
 def stamp(t):
     # Сначала округляем полное время в миллисекундах. Тогда переносы через
     # границы секунд и минут не дадут некорректную метку SRT.
-    seconds, ms = divmod(round(1000 * t / 15), 1000)
+    seconds, ms = divmod(round(1000 * t / FPS), 1000)
     minutes, s = divmod(seconds, 60)
     return f"{minutes // 60:02}:{minutes % 60:02}:{s:02},{ms:03}"
 
@@ -61,8 +63,8 @@ def verify(key):
     duration = float(video["duration"])
     # В секунде 15 тактов анимации и 30 выходных кадров. Длина отбивки
     # задана в тактах и зависит от состава ведущих.
-    n = length * 2
-    end = (90 if ep["solo"] else 87) if ep["outro"] else 0
+    n = length * REPEAT
+    end = CFG["endingTicks"][ep["ending"]] if ep["outro"] else 0
     require(
         (
             video["width"],
@@ -72,7 +74,7 @@ def verify(key):
             video["codec_name"],
             audio["codec_name"],
         )
-        == (1080, 1920, n + end * 2, "30/1", "h264", "aac"),
+        == (*CFG["frame"], n + end * REPEAT, f"{OUTPUT_FPS}/1", "h264", "aac"),
         "Unexpected stream settings or frame count",
     )
     require(abs(float(audio["duration"]) - duration) < 0.05, "Stream drift")
@@ -87,16 +89,25 @@ def verify(key):
         return round(q, 4)
 
     # При 12 кГц на один выходной кадр приходится 400 отсчётов.
-    speech = correlate(decoded[: n * 400], mono(work / "master.wav"))
+    boundary = n * 12000 // OUTPUT_FPS
+    speech = correlate(decoded[:boundary], mono(work / "master.wav"))
     cues = load(folder / "animation.json")["subtitles"]
     require(cues[0][0] == 0 and cues[-1][1] == length, "Missing speech coverage")
     # Допуск 35 мс покрывает округление начала реплики до ближайшего такта анимации.
+    errors = []
     for turn in tm["turns"].values():
+        errors.append(
+            min(
+                (
+                    abs(row[0] / FPS - turn["start"])
+                    for row in cues
+                    if row[2] == turn["speaker"]
+                ),
+                default=float("inf"),
+            )
+        )
         require(
-            any(
-                row[2] == turn["speaker"] and abs(row[0] / 15 - turn["start"]) < 0.035
-                for row in cues
-            ),
+            errors[-1] < 0.035,
             "Speaker cue drift",
         )
     outro = None
@@ -105,7 +116,7 @@ def verify(key):
         # Пропускаем первые 800 отсчётов у стыка и сравниваем отбивку отдельно,
         # чтобы длинная основная дорожка не скрыла ошибку в конце.
         outro = correlate(
-            decoded[n * 400 + 800 : n * 400 + 68000],
+            decoded[boundary + 800 : boundary + 68000],
             mono(source.with_suffix(".mp4"))[800:68000],
         )
         # Субтитры отбивки начинаются с нуля в её собственном файле.
@@ -124,7 +135,7 @@ def verify(key):
     (folder / (key + ".srt")).write_text(srt + "\n", "utf8")
     cover = np.asarray(Image.open(work / "cover.png"), float)
     # Кадры 0 и 8 ещё содержат обложку. С кадра 9 уже видна первая сценка.
-    sample = [0, 8, 9, n // 2, n - 3] + ([n + 41] if end else [])
+    sample = [0, COVER_FRAMES - 1, COVER_FRAMES, n // 2, n - 3] + ([n + 41] if end else [])
     sheet = Image.new("RGB", (216 * len(sample), 384))
     diffs = []
     for j, k in enumerate(sample):
@@ -134,7 +145,7 @@ def verify(key):
                 "-v",
                 "error",
                 "-ss",
-                str(k / 30),
+                str(k / OUTPUT_FPS),
                 "-i",
                 movie,
                 "-frames:v",
@@ -156,7 +167,9 @@ def verify(key):
         )
         sheet.paste(pic.resize((216, 384)), (216 * j, 0))
     sheet.save(folder / "check.jpg", quality=93)
-    require(max(diffs[:2]) < 12 and diffs[2] > 16, "Check cover transition at frame 9")
+    require(
+        max(diffs[:2]) < 12 and diffs[2] > 16, f"Check cover transition at frame {COVER_FRAMES}"
+    )
     # Записываем контрольную сумму именно того файла, который прошёл все проверки.
     report = {
         "title": ep["title"],
@@ -168,6 +181,10 @@ def verify(key):
         "speech": speech,
         "outro": outro,
         "coverError": diffs[:3],
+        "driftMs": round(abs(float(audio["duration"]) - duration) * 1000, 3),
+        "maxCueErrorMs": round(max(errors) * 1000, 3),
+        "motionWarnings": review_motion(movie, list(tm["turns"].values()), ep["solo"]),
     }
+    html_report(folder, report)
     save(folder / "verified.json", report)
     print(movie.relative_to(ROOT), report)

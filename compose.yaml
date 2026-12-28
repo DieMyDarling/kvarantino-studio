@@ -1,0 +1,9 @@
+# По умолчанию собираем русское демо. Входы входят в образ.
+services:
+  studio:
+    build: .
+    network_mode: none
+    user: "${STUDIO_UID:-10001}:${STUDIO_GID:-10001}"
+    volumes:
+      - ./out:/studio/out
+      - ./.work:/studio/.work

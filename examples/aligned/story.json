@@ -1,0 +1,43 @@
+{
+  "title": "Рецепт в описании",
+  "language": "ru",
+  "cover": [
+    "Сколько муки",
+    "в сырниках?"
+  ],
+  "outro": false,
+  "turns": [
+    {
+      "speaker": "a",
+      "text": "И сколько?",
+      "emotion": "skeptical",
+      "scene": "recipe",
+      "speed": 1.1,
+      "gap": 0
+    },
+    {
+      "speaker": "f",
+      "text": "Точные пропорции в конце видео. Досмотрел. В конце написано, что всё в описании.",
+      "emotion": "neutral",
+      "scene": "scroll",
+      "speed": 1.23,
+      "gap": 0.16
+    },
+    {
+      "speaker": "a",
+      "text": "И что у тебя на завтрак?",
+      "emotion": "surprised",
+      "scene": "clock",
+      "speed": 1.04,
+      "gap": 0.16
+    },
+    {
+      "speaker": "f",
+      "text": "Пицца. Курьер уже в лифте.",
+      "emotion": "sly",
+      "scene": "pizza",
+      "speed": 1.045,
+      "gap": 0.42
+    }
+  ]
+}

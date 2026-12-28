@@ -35,7 +35,15 @@ def track(root, role, rows, ep):
     words = load(root / (stem + ".json"))
     # Распознаватель возвращает микросекунды. Проверяем порядок слов и границы записи.
     if (
-        not words
+        not isinstance(words, list)
+        or not words
+        or any(
+            not isinstance(w, dict)
+            or not isinstance(w.get("text"), str)
+            or not w["text"].strip()
+            or any(type(w.get(k)) not in (int, float) for k in ("start_us", "end_us"))
+            for w in words
+        )
         or any(not 0 <= w["start_us"] < w["end_us"] <= (secs + 0.1) * 1e6 for w in words)
         or any(a["start_us"] > b["start_us"] for a, b in itertools.pairwise(words))
     ):

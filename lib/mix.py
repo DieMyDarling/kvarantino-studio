@@ -11,6 +11,10 @@ import numpy as np
 cfg = json.loads(Path("format.json").read_text(encoding="utf-8"))
 audio = cfg["audio"]
 hz = audio["sampleRate"]
+fps = cfg["logicalFps"]
+tick, remainder = divmod(hz, fps)
+if remainder:
+    raise ValueError("Non-integral audio tick")
 src = Path(".work") / sys.argv[1]
 cache = Path(".work") / sys.argv[1]
 cache.mkdir(exist_ok=True, parents=True)
@@ -134,9 +138,9 @@ for i, (tag, gap, speed) in enumerate(cuts, 1):
     print(i, round(onset / hz, 2), round(cursor / hz, 2), round(np.max(abs(v)), 2), flush=True)
 # При 48 кГц на один шаг анимации (1/15 секунды) приходится 3200 отсчётов.
 # Округляем вверх, чтобы поместился весь хвост записи.
-total = int(np.ceil((cursor + audio["tailSeconds"] * hz) / 3200))
+total = int(np.ceil((cursor + audio["tailSeconds"] * hz) / tick))
 
-dry = np.zeros((total * 3200, 2))
+dry = np.zeros((total * tick, 2))
 for start, end, voice, pan in tracks:
     dry[start:end] += voice[:, None] * np.array(pan)
 noise = np.zeros_like(dry)
@@ -148,7 +152,7 @@ room = audio["room"]
 # Фиксированное зерно генератора делает фон воспроизводимым при повторной сборке.
 rng = np.random.default_rng(room["seed"])
 for c in range(2):
-    bed = process(rng.normal(size=total * 3200), room["filter"])
+    bed = process(rng.normal(size=total * tick), room["filter"])
     noise[:, c] += bed * room["level"] / np.std(bed)
     # Берём отражение из противоположного канала с небольшой разницей в задержках.
     for delay, gain in room["reflections"]:
@@ -168,12 +172,12 @@ subprocess.run(
         "-i",
         str(cache / "mix.wav"),
         "-af",
-        audio["loudness"] + ",aresample=48000",
+        audio["loudness"] + f",aresample={hz}",
         "-ar",
-        "48000",
+        str(hz),
         str(cache / "master.wav"),
     ],
     check=True,
 )
 
-print("frames", total, "seconds", total / 15)
+print("frames", total, "seconds", total / fps)

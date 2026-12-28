@@ -1,0 +1,16 @@
+**
+!requirements.txt
+!format.json
+!NOTICE.md
+!studio/
+!studio/**
+!lib/
+!lib/**
+!prompts/
+!prompts/**
+!assets/
+!assets/**
+!examples/
+!examples/**
+**/__pycache__
+**/*.pyc
