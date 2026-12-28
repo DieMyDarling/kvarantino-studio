@@ -48,4 +48,4 @@ Verification checks 1080 × 1920 H.264/AAC, frame count, stream duration differe
 
 ### Reproducibility
 
-The three example renders were rebuilt from an isolated Git index export on Windows using Python 3.14, Node 24 and FFmpeg with libx264. Two runs on the same machine produced matching SHA-256 digests for each example. Different encoders and fonts can affect bytes on other systems. [CI](../.github/workflows/render.yml) exercises the Russian demo on Linux and uploads the video, captions, preview and report. Its checks use stream properties and decoded content.
+[CI](../.github/workflows/render.yml) renders all four examples on Linux and checks the container separately. The [benchmark](benchmarks.md) records three local runs on Windows. See [engineering decisions](decisions.md) for the limits of the visual checks.

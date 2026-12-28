@@ -1,5 +1,9 @@
 # Authoring an episode
 
+## Validate before recording
+
+Point your editor at [story.schema.json](../schema/story.schema.json) for structural hints. Run `python -m studio check stories/breakfast` to validate localized actions, caption order, matching text and actual font widths. The CLI uses its own checks so the base install needs only Pillow and NumPy.
+
 ## Local input
 
 Create `stories/breakfast/story.json` and `stories/breakfast/audio/1.wav`, `2.wav` and so on. Each file is one dry, tightly trimmed mono 24 kHz PCM16 take. Number takes by **turn**, including both speakers. Use this two-line example or copy an [existing script](../examples/id/story.json).
@@ -32,6 +36,10 @@ The default output name is the input directory's stem. Override it with `--name`
 * Each story accepts 1–80 turns and at most 300 seconds of main footage. Only the supplied Russian and Indonesian alphabets and layouts have been exercised.
 
 ## Align a continuous recording
+
+Try `python -m studio render examples/aligned`. This [short example](../examples/aligned) uses the last four turns of the Russian dialogue with no manual caption cues. Each actor's takes were joined with half a second of silence. The approximate word marks were authored by hand for this fixture. No recognizer runs during rendering.
+
+Inspect `.work/aligned/a.cuts.json` and `.work/aligned/f.cuts.json`. Each cut records the next global turn number, estimated boundary, nearby silence length and selected cut in seconds. Compare the results with `.work/aligned/takes.json` after tempo processing and the final `out/aligned/aligned.srt`.
 
 For either speaker replace the numbered inputs for that role with `a.wav` + `a.json` or `f.wav` + `f.json` next to `story.json`. Include all of that speaker's lines in order. Leave a clean pause between lines. Feed the matching word list from a timestamped speech recognizer, in **microseconds** from the start of the role recording.
 

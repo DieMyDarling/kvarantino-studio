@@ -1,0 +1,18 @@
+{
+  "title": "Сырники за минуту",
+  "duration": 32.066667,
+  "frames": 962,
+  "language": "ru",
+  "sha256": "12959950c5cfa115a4f9ff65573103463c76053a7b6ce512b58e84f0070a4ec1",
+  "captions": 18,
+  "speech": 0.9998,
+  "outro": 0.9997,
+  "coverError": [
+    2.2,
+    2.2,
+    65.0
+  ],
+  "driftMs": 0.667,
+  "maxCueErrorMs": 32.707,
+  "motionWarnings": []
+}
